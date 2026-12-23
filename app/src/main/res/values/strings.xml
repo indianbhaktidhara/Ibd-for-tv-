@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">IBD Bhakti TV</string>
+    <string name="channel_handle">@indianbhaktidhara</string>
+    <string name="channel_title_default">Indian Bhakti Dhara</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_videos">Videos</string>
+    <string name="nav_shorts">Shorts</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_library">My Bhakti</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_settings">Settings</string>
+    <string name="action_watch_now">Watch Now</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_save">Save</string>
+    <string name="action_saved">Saved</string>
+    <string name="action_play_all">Play All</string>
+    <string name="action_refresh">Refresh Channel</string>
+    <string name="action_open_youtube">Open in YouTube</string>
+    <string name="empty_favorites_title">No Saved Bhajans Yet</string>
+    <string name="empty_favorites_subtitle">Press Save on any Aarti, Bhajan, or Short to keep it in your TV sanctuary.</string>
+    <string name="empty_search_title">Search Indian Bhakti Dhara</string>
+    <string name="empty_search_subtitle">Use your TV remote to pick a devotional topic or search by title.</string>
+</resources>

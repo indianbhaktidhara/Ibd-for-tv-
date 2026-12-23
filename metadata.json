@@ -1,0 +1,6 @@
+{
+  "name": "IBD Bhakti TV",
+  "description": "Android TV OTT streaming app for Indian Bhakti Dhara (@indianbhaktidhara) featuring devotional videos, shorts, and playlists with smooth D-pad remote navigation and HD playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
