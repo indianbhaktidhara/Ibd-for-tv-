@@ -51,7 +51,6 @@ jobs:
             SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           fi
 
-          echo "Using sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null 2>&1 || true
 
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" \
@@ -59,20 +58,14 @@ jobs:
             || "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37" "build-tools;37.0.0" \
             || "$SDKMANAGER" --sdk_root="$SDK_ROOT" --channel=1 "platform-tools" "platforms;android-37" "build-tools;37.0.0"
 
-          echo "Installed SDK platforms:"
-          ls -la "$SDK_ROOT/platforms" || true
-          echo "Installed build-tools:"
-          ls -la "$SDK_ROOT/build-tools" || true
-
-      - name: Prepare debug keystore
+      - name: Prepare signing keystores
         shell: bash
         run: |
           if [ -f debug.keystore.base64 ] && [ -s debug.keystore.base64 ]; then
             tr -d '\r\n ' < debug.keystore.base64 | base64 -d > debug.keystore
           fi
           if [ ! -s debug.keystore ]; then
-            echo "Generating fallback debug keystore for CI build..."
-            keytool -genkeypair -v \
+            keytool -genkeypair -noprompt \
               -keystore debug.keystore \
               -storepass android \
               -alias androiddebugkey \
@@ -82,7 +75,17 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
-          ls -lh debug.keystore
+
+          rm -f /tmp/ci-upload.jks
+          keytool -genkeypair -noprompt \
+            -keystore /tmp/ci-upload.jks \
+            -storepass android \
+            -alias upload \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=IBD Bhakti TV,O=IBD,C=IN"
 
       - name: Configure optional YouTube API key secret
         shell: bash
@@ -93,19 +96,36 @@ jobs:
             echo "YOUTUBE_API_KEY=$YOUTUBE_API_KEY" > .env
           fi
 
-      - name: Build Android TV Debug APK
+      - name: Build compact R8 Release APK for Android TV
         shell: bash
+        env:
+          KEYSTORE_PATH: /tmp/ci-upload.jks
+          STORE_PASSWORD: android
+          KEY_PASSWORD: android
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
-          ls -lh app/build/outputs/apk/debug/
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+
+          APKSIGNER=$(find "$ANDROID_SDK_ROOT/build-tools" -name apksigner | sort -V | tail -n 1)
+          cp app/build/outputs/apk/release/app-release.apk IBD-Bhakti-TV.apk
+          "$APKSIGNER" sign \
+            --ks debug.keystore \
+            --ks-pass pass:android \
+            --ks-key-alias androiddebugkey \
+            --key-pass pass:android \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            IBD-Bhakti-TV.apk
+          "$APKSIGNER" verify -v IBD-Bhakti-TV.apk
+          ls -lh IBD-Bhakti-TV.apk
+          rm -f /tmp/ci-upload.jks
 
       - name: Upload IBD Bhakti TV APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: IBD-Bhakti-TV-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: IBD-Bhakti-TV.apk
           if-no-files-found: error
 
       - name: Publish direct APK to GitHub Releases
@@ -113,9 +133,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk IBD-Bhakti-TV.apk
           TAG="v1.0.${{ github.run_number }}"
           gh release create "$TAG" IBD-Bhakti-TV.apk \
             --title "IBD Bhakti TV ($TAG)" \
-            --notes "Direct Android TV APK for Mi TV (AXSO0). Download IBD-Bhakti-TV.apk below and install it on your TV." \
+            --notes "Compact 4 MB Android TV Release APK for Mi TV (AXSO0). Download IBD-Bhakti-TV.apk below and install from Internal Storage." \
             --latest
